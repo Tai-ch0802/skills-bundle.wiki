@@ -5,9 +5,40 @@ Agent Brain is a persistent memory system that builds a **digital twin** of your
 ## Prerequisites
 
 - **pCloud account** — [Sign up](https://www.pcloud.com/) if you don't have one
-- **pCloud app credentials** — The Client ID is pre-configured; you'll need your Client Secret during setup
+- **pCloud app credentials** — See [pCloud App Configuration](#pcloud-app-configuration) below
 - **Python 3** and **curl** installed (standard on macOS/Linux)
 - **Skills installed** — `agent-brain` and its dependency `pcloud` must be in your skills directory
+
+## pCloud App Configuration
+
+The bootstrap script uses **OAuth 2.0** to authenticate with pCloud. The Client ID is **hardcoded** in [`bootstrap.sh`](https://github.com/Tai-ch0802/skills-bundle/blob/main/agent-brain/scripts/bootstrap.sh#L11).
+
+### For Other Users (Important!)
+
+If you're not the original author, you **must** configure your own pCloud app credentials. There are two options:
+
+#### Option A: OAuth 2.0 (Recommended)
+
+This is the default method. It supports **all pCloud login methods** including OTP (two-factor authentication) and external login providers (Google, Facebook, etc.).
+
+1. Go to [pCloud Developer Console](https://docs.pcloud.com/) and create a new app
+2. Note your **Client ID** and **Client Secret**
+3. Edit `bootstrap.sh` and replace the `PCLOUD_CLIENT_ID` value on line 11:
+   ```bash
+   # Change this to your own Client ID
+   PCLOUD_CLIENT_ID="YOUR_CLIENT_ID_HERE"
+   ```
+4. Run the bootstrap script — it will prompt for your Client Secret during the OAuth flow
+
+#### Option B: Basic Auth (Alternative)
+
+If you prefer a simpler setup without creating a pCloud app, you can modify the script to use basic authentication (email + password) with pCloud's `userinfo` API.
+
+> **⚠️ Limitation**: Basic Auth does **not** support:
+> - OTP (Two-Factor Authentication)
+> - External login methods (Google, Facebook, Apple, etc.)
+>
+> If your pCloud account uses any of these, you **must** use Option A (OAuth 2.0).
 
 ## Quick Start
 
