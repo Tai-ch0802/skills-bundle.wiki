@@ -1,6 +1,8 @@
 # Agent Brain — Initial Setup Guide
 
-Agent Brain is a persistent memory system that builds a **digital twin** of your AI coding sessions. This guide walks you through the first-time setup.
+Agent Brain is a persistent memory system that builds a **digital twin** of your AI coding sessions. It uses a **Memory Ontology** to classify information into four layers (Identity, Knowledge, Experience, State) and syncs everything to pCloud for cross-device persistence.
+
+This guide walks you through the first-time setup.
 
 ## Prerequisites
 
@@ -52,10 +54,10 @@ That's it! The bootstrap handles everything:
 
 1. ✅ Creates `~/.agent-brain/` directory structure
 2. ✅ pCloud OAuth authentication (opens browser)
-3. ✅ Initializes memory files (`MEMORY.md`, `USER.md`)
+3. ✅ Initializes memory files (`MEMORY.md`, `USER.md`, `STATE.md`)
 4. ✅ Sets up SQLite FTS5 search index
 5. ✅ Pulls existing brain data from pCloud (if any)
-6. ✅ Installs global workflows (`/save-brain`, `/load-brain`)
+6. ✅ Installs global workflows (5 commands)
 
 ## Step-by-Step Walkthrough
 
@@ -79,24 +81,17 @@ The script will open your browser to pCloud's authorization page.
 
 > **💡 Tip**: The access token is saved to `~/.agent-brain/.env` and never synced to the cloud.
 
-### 3. Install Workflows (Optional)
+### 3. Install Workflows
 
-At the end of bootstrap, you'll be asked:
-
-```
-📋 Agent Brain includes global workflows for your AI agent:
-   • /save-brain — Flush session memory and sync to pCloud
-   • /load-brain — Load cross-session memory into context
-
-   Install workflows to ~/.agent/workflows/? [Y/n]
-```
-
-Press **Enter** (or `Y`) to install. These enable slash commands in your AI agent:
+At the end of bootstrap, you'll be asked to install global workflows. Press **Enter** (or `Y`) to install. This enables 5 slash commands in your AI agent:
 
 | Command | What it does |
 |---------|-------------|
-| `/save-brain` | Saves session summary → updates persistent memory → syncs to pCloud |
-| `/load-brain` | Pulls latest from pCloud → loads memory into current session |
+| `/save-brain` | Flush session memory to local (does NOT sync) |
+| `/load-brain` | Load cross-session memory into current context |
+| `/upload-brain` | One-way push local changes to pCloud |
+| `/download-brain` | One-way pull cloud changes to local |
+| `/sync-brain` | Bidirectional sync with conflict resolution |
 
 If you skip this step, you can always install later:
 
@@ -108,8 +103,8 @@ bash ~/.gemini/antigravity/skills/agent-brain/scripts/install-workflows.sh
 
 Once bootstrap is complete, Agent Brain works **automatically**:
 
-- **Session Start**: Your AI agent loads `MEMORY.md`, `USER.md`, and recent session logs
-- **Session End**: When you say "收工", "commit", or "save brain", memory is flushed and synced
+- **Session Start**: Your AI agent loads `MEMORY.md`, `USER.md`, `STATE.md`, and recent session logs
+- **Session End**: When you say "收工", "commit", or "save brain", memory is flushed
 - **Recall**: Ask "上次做了什麼?" or "search memory" to query past sessions
 
 ### File Structure
@@ -117,27 +112,35 @@ Once bootstrap is complete, Agent Brain works **automatically**:
 ```
 ~/.agent-brain/
 ├── .env                    # pCloud credentials (NEVER synced)
-├── MEMORY.md               # Long-term persistent facts
-├── USER.md                 # Your preferences & patterns
+├── MEMORY.md               # Knowledge — long-term persistent facts
+├── USER.md                 # Identity — your preferences & patterns
+├── STATE.md                # State — ephemeral working memory (NEVER synced)
 ├── sessions/
-│   └── YYYY-MM-DD.md       # Daily session logs (append-only)
+│   └── YYYY-MM-DD.md       # Experience — daily session logs (append-only)
 ├── projects/
 │   └── {project-name}.md   # Per-project context
-└── brain.db                # SQLite FTS5 search index
+└── brain.db                # SQLite FTS5 search index (derived, not synced)
 ```
 
-## Manual Sync Commands
+> For details on the Memory Ontology and advanced usage, see [[Agent Brain — Architecture & Usage]].
+
+## Updating the Skill
+
+After pulling the latest changes from the repository, run the update script to refresh the installed skill files **without** touching your credentials or memory data:
 
 ```bash
-# Push local changes to pCloud
-bash ~/.gemini/antigravity/skills/agent-brain/scripts/sync.sh push
+# From the installed location (auto-discovers repo source):
+bash ~/.gemini/antigravity/skills/agent-brain/scripts/update.sh
 
-# Pull from pCloud (e.g., on a new device)
-bash ~/.gemini/antigravity/skills/agent-brain/scripts/sync.sh pull
-
-# Bidirectional sync (pull then push)
-bash ~/.gemini/antigravity/skills/agent-brain/scripts/sync.sh sync
+# Or explicitly providing the repo path:
+bash ~/.gemini/antigravity/skills/agent-brain/scripts/update.sh ~/path/to/skills-bundle/agent-brain
 ```
+
+The update script:
+- ✅ Copies `SKILL.md`, `references/`, `scripts/`, `workflows/` to the installed location
+- ✅ Installs global workflows to `~/.agent/workflows/`
+- ✅ Initializes `STATE.md` if missing (v2 upgrade path)
+- ❌ Does **not** touch `~/.agent-brain/` data, `.env`, or `brain.db`
 
 ## Troubleshooting
 
@@ -150,10 +153,12 @@ bash ~/.gemini/antigravity/skills/agent-brain/scripts/bootstrap.sh
 
 ### Files Not Appearing on pCloud
 
-Ensure you're using the latest `sync.sh`. Re-run:
+Use the upload command:
 ```bash
 bash ~/.gemini/antigravity/skills/agent-brain/scripts/sync.sh push
 ```
+
+Or use the `/upload-brain` workflow in your AI agent.
 
 ### New Device Setup
 
